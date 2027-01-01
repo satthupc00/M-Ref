@@ -19,8 +19,8 @@ let filePath = null, dirty = false;
 let lastSnap = JSON.stringify(doc);
 const undoStack = [], redoStack = [];
 let clip = null;
-let settings = { alwaysOnTop: true, opacity: 1, bg: '#2B2D31', grid: true, textColor: '#E8E9EC', lastSeenVersion: '' };
-let appVersion = '', whatsnew = null;
+let settings = { alwaysOnTop: true, opacity: 1, bg: '#2B2D31', grid: true, textColor: '#E8E9EC' };
+let appVersion = '';
 let upd = { state: 'idle' }, manualCheck = false;
 let link = null;                   // {from, both} khi đang tạo mũi tên nối
 let dragEx = null, joinPlan = null, dragAreas = null;   // đang kéo + giữ Ctrl: ảnh đang kéo tạm tách khỏi vùng group, và kế hoạch vào / ra group
@@ -1012,7 +1012,7 @@ const CMD = {
   undo, redo, selectAll: () => setSel(doc.items.map((i) => i.id)),
   fit: () => fitView(sel.length ? selItems() : doc.items, 1), z100: () => { const c = viewCenter(); view.z = 1; view.x = innerWidth / 2 - c.x; view.y = innerHeight / 2 - c.y; applyView(); },
   full: () => api.toggleFullscreen(), min: () => api.minimize(), pin: () => setPin(!settings.alwaysOnTop),
-  settings: openSettings, update: updateCmd, whatsnew: openWhatsNew, quit,
+  settings: openSettings, update: updateCmd, quit,
 };
 function updateLabel() {
   if (upd.state === 'checking') return 'Đang kiểm tra…';
@@ -1110,15 +1110,6 @@ function ask(title, text, buttons) {
     d.querySelector('footer').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) closeModal(b.dataset.v); });
   });
 }
-const fmtDate = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
-function openWhatsNew(onClose) {
-  const w = whatsnew || { version: appVersion, new: [], improved: [], fixed: [] };
-  const sec = (t, a) => (a && a.length ? `<h3>${t}</h3><ul>${a.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
-  const d = showModal(`<header>What's new <span class="sub2">v${esc(w.version)}${w.date ? ' · ' + fmtDate(w.date) : ''}</span><button class="x" title="Đóng (Esc)">✕</button></header>` +
-    `<div class="body">${upd.version && upd.state !== 'latest' ? `<div class="newver">Có bản mới v${esc(upd.version)} <button class="btn" data-upd>Cập nhật</button></div>` : ''}` +
-    `${sec('Mới', w.new)}${sec('Cải thiện', w.improved)}${sec('Sửa lỗi', w.fixed)}</div>`, typeof onClose === 'function' ? onClose : null);
-  const b = d.querySelector('[data-upd]'); if (b) b.onclick = () => { closeModal(); updateCmd(); };
-}
 const GCOLS = ['#000000', '#1F2126', '#2B2D31', '#4A4D55', '#8D929C', '#E8E9EC', '#3A2426', '#1D2B3A', '#1F3327', '#3A3320'];
 function openGroupColor() {
   const g = wholeGroup(); if (!g) return;
@@ -1152,7 +1143,7 @@ function openSettings() {
     <label class="row"><span>Luôn nằm trên các cửa sổ khác</span><input type="checkbox" id="spin" ${settings.alwaysOnTop ? 'checked' : ''}></label>
     <h3>Phiên bản</h3>
     <div class="row"><span>M Ref v${esc(appVersion)} ${upd.state === 'latest' ? '<span class="latest">latest</span>' : ''}</span>
-      <button class="btn" id="supd">${esc(updateLabel())}</button><button class="btn" id="swn">What's new</button></div>
+      <button class="btn" id="supd">${esc(updateLabel())}</button></div>
     <h3>Phím tắt</h3>
     <div class="keys">
       <kbd>Chuột phải</kbd><span>Mở menu</span><kbd>Giữ chuột phải + kéo</kbd><span>Di chuyển cửa sổ</span>
@@ -1175,7 +1166,6 @@ function openSettings() {
   d.querySelector('#sop').oninput = (e) => { const v = +e.target.value; e.target.style.setProperty('--fill', (v - 20) / 0.8 + '%'); d.querySelector('#sopv').textContent = v + '%'; settings.opacity = v / 100; api.setOpacity(v / 100); };
   d.querySelector('#spin').onchange = (e) => setPin(e.target.checked);
   d.querySelector('#supd').onclick = () => { closeModal(); updateCmd(); };
-  d.querySelector('#swn').onclick = openWhatsNew;
 }
 
 /* ================= cập nhật ================= */
@@ -1278,25 +1268,18 @@ window.addEventListener('keyup', (e) => { if (e.code === 'Space') { spaceDown = 
 /* ================= khởi động ================= */
 (async () => {
   const init = await api.getInit();
-  appVersion = init.version; whatsnew = init.whatsnew; Object.assign(settings, init.settings || {});
+  appVersion = init.version; Object.assign(settings, init.settings || {});
   applyLook(); pinBtn.classList.toggle('on', !!settings.alwaysOnTop);
   applyView(); render();
   if (init.openPath) loadData(await api.readFile(init.openPath));
-  const welcome = () => { if (!init.openPath) showWelcome(); };
-  let shownNews = false;
-  if (init.packaged) {
-    if (settings.lastSeenVersion && settings.lastSeenVersion !== appVersion) { shownNews = true; openWhatsNew(welcome); }   // vừa cập nhật xong: hiện bảng thông báo
-    if (settings.lastSeenVersion !== appVersion) { settings.lastSeenVersion = appVersion; api.setSettings({ lastSeenVersion: appVersion }); }
-    setTimeout(() => api.checkUpdate(), 2500);
-  }
-  if (!shownNews) welcome();
+  if (!init.openPath) showWelcome();
 })();
 
 /* Chạy thử trong trình duyệt (không có Electron): thay các lệnh hệ thống bằng bản giả */
 function browserStub() {
   const noop = () => {};
   return {
-    getInit: async () => ({ version: '0.0.0', packaged: false, settings: {}, openPath: null, whatsnew: null }),
+    getInit: async () => ({ version: '0.0.0', packaged: false, settings: {}, openPath: null }),
     setSettings: noop, openDialog: async () => null, readFile: async () => null, pickImages: async () => [], fetchImage: async () => null,
     saveFile: async (p, data, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name; a.click(); return name; },
     pathForFile: () => '', setAlwaysOnTop: noop, setOpacity: noop, toggleFullscreen: noop, minimize: noop, dragStart: noop, dragEnd: noop,

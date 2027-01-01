@@ -168,7 +168,6 @@ body:hover .corner,.corner:focus-within{opacity:1}
 .bgs .sw.on{border-color:var(--red);box-shadow:0 0 0 2px rgba(229,56,59,.35)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;color:var(--muted)}
 .keys kbd{justify-self:start}
-.newver{color:var(--green);margin-bottom:10px}
 
 input[type=checkbox]{appearance:none;width:16px;height:16px;margin:0;border:1.5px solid #5A5F69;border-radius:4px;
   background:var(--panel);display:inline-grid;place-content:center;cursor:pointer}

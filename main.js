@@ -13,7 +13,7 @@ let autoUpdater = null;
 
 /* ---------- cài đặt ---------- */
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
-let settings = { alwaysOnTop: true, opacity: 1, bg: '#2B2D31', grid: true, textColor: '#E8E9EC', lastSeenVersion: '' };
+let settings = { alwaysOnTop: true, opacity: 1, bg: '#2B2D31', grid: true, textColor: '#E8E9EC' };
 function loadSettings() {
   try { Object.assign(settings, JSON.parse(fs.readFileSync(settingsFile(), 'utf8'))); } catch { /* lần đầu chạy */ }
 }
@@ -75,7 +75,6 @@ ipcMain.handle('init', () => ({
   packaged: app.isPackaged,
   settings,
   openPath: mrefFromArgv(process.argv),
-  whatsnew: (() => { try { return require('./whatsnew.json'); } catch { return null; } })(),
 }));
 ipcMain.on('settings', (_e, patch) => { Object.assign(settings, patch); saveSettings(); });
 
