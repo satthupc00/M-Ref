@@ -32,6 +32,25 @@ jobs:
         run: |
           npm ci
           npx electron-builder --win --publish never
+      - name: Thử shortcut Start Menu
+        if: steps.v.outputs.exists == 'false'
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $setup = (Get-ChildItem dist/*.exe | Where-Object Name -Match 'Setup' | Select-Object -First 1).FullName
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\M Ref.lnk"
+          if (-not (Test-Path $lnk)) { throw 'Bộ cài không tạo shortcut' }
+          $exe = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath
+          Get-Process | Where-Object Path -eq $exe | Stop-Process -Force
+          Remove-Item $lnk
+          Start-Process $exe
+          for ($i = 0; $i -lt 40 -and -not (Test-Path $lnk); $i++) { Start-Sleep 1 }
+          if (-not (Test-Path $lnk)) { throw 'App không tạo lại shortcut' }
+          $to = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath
+          Get-Process | Where-Object Path -eq $exe | Stop-Process -Force
+          if ($to -ne $exe) { throw "Shortcut sai đích: $to" }
+          "PASS $lnk -> $to sau $i giây"
       - name: Tạo Release
         if: steps.v.outputs.exists == 'false'
         shell: bash
